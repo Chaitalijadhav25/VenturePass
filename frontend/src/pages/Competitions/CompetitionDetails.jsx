@@ -1,0 +1,15 @@
+import { Link, useParams } from 'react-router-dom';
+import { CalendarDays, Clock3, MapPin, Users } from 'lucide-react';
+import Navbar from '../../components/Navbar';
+import Footer from '../../components/Footer';
+import { mockCompetitions } from '../../data/mockCompetitions';
+
+export default function CompetitionDetails() {
+ const {id}=useParams(); const c=mockCompetitions.find(item=>item.id===Number(id));
+ if(!c) return <div className="min-h-screen bg-[#080d20] text-white"><Navbar/><p className="p-20 text-center">Competition not found</p></div>;
+ const remaining=Math.max(c.capacity-c.confirmedParticipants,0);
+ return <div className="min-h-screen bg-[#080d20] text-white"><Navbar/><main><div className="relative h-[380px]"><img src={c.banner} alt="" className="h-full w-full object-cover"/><div className="absolute inset-0 bg-gradient-to-t from-[#080d20] to-transparent"/></div><div className="mx-auto -mt-24 grid max-w-7xl gap-8 px-5 pb-20 lg:grid-cols-[1fr_360px] lg:px-8"><div className="relative"><span className="rounded-full bg-violet-500 px-3 py-1 text-xs">{c.category}</span><h1 className="mt-5 text-4xl font-bold md:text-5xl">{c.name}</h1><p className="mt-5 max-w-2xl leading-7 text-slate-400">{c.description}</p><div className="mt-8 grid gap-4 sm:grid-cols-2"><Info icon={CalendarDays} label="Date" value={new Date(c.date).toDateString()}/><Info icon={Clock3} label="Time" value={`${c.startTime} – ${c.endTime}`}/><Info icon={MapPin} label="Venue" value={c.venue}/><Info icon={Users} label="Availability" value={`${remaining} of ${c.capacity} slots`}/></div><Sections c={c}/></div><aside className="relative h-fit rounded-2xl border border-white/10 bg-[#11172d] p-6"><p className="text-sm text-slate-400">Fee per participant</p><p className="mt-1 text-3xl font-bold">₹{c.feePerParticipant}</p><p className="mt-4 text-sm text-slate-400">Team capacity: {c.teamMode==='exact'?`Exactly ${c.teamSize}`:`${c.minTeamSize}–${c.maxTeamSize}`}</p><Link to={remaining>0&&c.status==='OPEN'?`/competitions/${c.id}/register`:'#'} className={`mt-6 block rounded-xl py-3 text-center font-semibold ${remaining>0&&c.status==='OPEN'?'bg-violet-500':'pointer-events-none bg-slate-700 text-slate-400'}`}>{remaining>0&&c.status==='OPEN'?'Register now':'Registration Closed – Participant Limit Reached'}</Link></aside></div></main><Footer/></div>
+}
+function Info({icon:Icon,label,value}){return <div className="flex gap-3 rounded-xl border border-white/8 bg-white/[.035] p-4"><Icon className="text-violet-400"/><div><p className="text-xs text-slate-400">{label}</p><p className="mt-1 font-semibold">{value}</p></div></div>}
+function Sections({c}){return <div className="mt-10 space-y-7"><Section title="Rules and guidelines" text={c.rules}/><Section title="Eligibility" text={c.eligibility}/><Section title="Prizes and rewards" text={c.prizes}/></div>}
+function Section({title,text}){return <section><h2 className="text-xl font-bold">{title}</h2><p className="mt-3 leading-7 text-slate-400">{text}</p></section>}

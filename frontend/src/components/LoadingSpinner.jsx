@@ -1,0 +1,1 @@
+export default function LoadingSpinner() { return <div className="grid min-h-64 place-items-center"><div className="size-10 animate-spin rounded-full border-2 border-violet-500 border-t-transparent"/></div> }
