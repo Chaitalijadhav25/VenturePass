@@ -2,33 +2,71 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
+const mongoose = require('mongoose');
+const connectDB = require('./config/db');
 const healthRoutes = require('./routes/healthRoutes');
+const competitionRoutes = require('./routes/competitionRoutes');
+const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
-// Express is the application/server framework used to handle HTTP requests.
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Parse incoming JSON request bodies before routes handle the request.
+// Parse JSON request bodies sent by clients.
 app.use(express.json());
 
-// Restrict browser requests to the configured frontend origin.
-// If CORS_ORIGIN is not set, allow requests from any origin.
+// Support a single frontend origin or a comma-separated origin list.
+const corsOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*',
+  origin: corsOrigins.length > 0 ? corsOrigins : '*',
 }));
 
-// Application routes are mounted under their API prefix.
+// Mount application routes under the shared API prefix.
 app.use('/api', healthRoutes);
+app.use('/api', competitionRoutes);
 
-// Keep unknown API paths from falling through to a generic Express response.
-app.use('/api', (req, res) => {
-  res.status(404).json({
-    success: false,
-    message: 'API route not found',
-  });
-});
+// API 404 handling and centralized error handling run after application routes.
+app.use('/api', notFoundHandler);
+app.use(errorHandler);
 
-// Start only the HTTP server; MongoDB is intentionally not connected yet.
-app.listen(PORT, () => {
-  console.log(`VenturePass backend running on port ${PORT}`);
-});
+let httpServer;
+
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    httpServer = app.listen(PORT, () => {
+      console.log(`VenturePass backend running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error(`Server startup aborted: ${error.message}`);
+    process.exit(1);
+  }
+};
+
+// Close active HTTP and MongoDB resources on a termination signal.
+const gracefulShutdown = async (signal) => {
+  console.log(`${signal} received. Shutting down gracefully.`);
+
+  try {
+    if (httpServer) {
+      await new Promise((resolve, reject) => {
+        httpServer.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+
+    await mongoose.disconnect();
+    process.exit(0);
+  } catch (error) {
+    console.error(`Graceful shutdown failed: ${error.message}`);
+    process.exit(1);
+  }
+};
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+
+startServer();
