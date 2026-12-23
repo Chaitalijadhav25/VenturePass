@@ -1,4 +1,14 @@
-require('dotenv').config();
+const path = require('path');
+const dotenv = require('dotenv');
+
+// Load environment variables from this backend project's .env file.
+// This works even when the server is started from the repository root.
+const envPath = path.join(__dirname, '.env');
+const dotenvResult = dotenv.config({ path: envPath, quiet: true });
+
+if (dotenvResult.error && dotenvResult.error.code !== 'ENOENT') {
+  console.error('Unable to load backend/.env.');
+}
 
 const express = require('express');
 const cors = require('cors');
